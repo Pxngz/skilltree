@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Skilltree Training</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#121317"><link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Calisthenics-Trainingsapp mit rundem Skilltree, Wochen-Split, Equipment-Auswahl, Dailies, drehbarer 3D-Figur zur Muskelauswahl und Monatsrückblick. Man hakt Sätze ab und schaltet Progressionen frei. Auch Mobility sowie Ergänzungen für Volleyball und Bouldern.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#18202b;--mut:#697586;--line:#d5dbe4;--blue:#2f6bea;--green:#23945a;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121317;--card:#1c1e24;--tx:#eceef2;--mut:#8d94a1;--line:#2d3038;--blue:#4a82ff;--green:#35b574;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121317;--card:#1c1e24;--tx:#eceef2;--mut:#8d94a1;--line:#2d3038;--blue:#4a82ff;--green:#35b574;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px 16px 90px}h1{font-size:30px;margin:4px 0 12px}h3{margin:0 0 6px;font-size:16px}
+.c{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}.m{color:var(--mut);font-size:13px}
+button,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button.p{background:var(--blue);border-color:var(--blue);color:#fff;width:100%}
+.s{width:36px;padding:6px 0;margin:3px}.s.on{background:var(--green);border-color:var(--green);color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;color:var(--mut)}nav button.on{color:var(--blue);font-weight:600}
+svg,canvas{width:100%;display:block}textarea{width:100%;height:70px;background:var(--bg);color:var(--tx)}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const B=[
+["Klimmzüge","Dead Hang 30s|Scapula Pulls 3×10|Negative 3×5|Klimmzug 3×8|L-Sit-Klimmzug 3×6|Archer 3×5"],
+["Rudern","Schräges Rudern 3×12|Australian Rows 3×10|Füße erhöht 3×10|Tuck Front Lever Row 3×6|Archer Row 3×6"],
+["Liegestütze","Wand 3×15|Schräg 3×12|Liegestütz 3×12|Diamond 3×10|Archer 3×8|Pseudo Planche 3×8"],
+["Dips","Stütz halten 30s|Bankdips 3×12|Negative Dips 3×5|Dips 3×8|Ring Dips 3×8"],
+["Squat","Box Squat 3×15|Squat 3×20|Split Squat 3×12|Bulgarian 3×10|Shrimp Squat 3×6|Pistol 3×5"],
+["Hinge","Glute Bridge 3×15|Einbein-Bridge 3×12|Einbein-RDL 3×10|Slider Curl 3×8|Nordic negativ 3×5"],
+["Core","Plank 45s|Hollow Hold 30s|Knieheben hängend 3×10|L-Sit 15s|Toes to Bar 3×8|Dragon Flag 3×5"],
+["Handstand","Pike Hold 30s|Wand (Bauch) 30s|Schultertippen 3×10|Freier Stand 15s|HSPU 3×5"],
+["Planche","Planche Lean 20s|Frog Stand 20s|Tuck 15s|Adv. Tuck 12s|Straddle 8s"],
+["Front Lever","Tuck 15s|Adv. Tuck 12s|Einbeinig 10s|Straddle 8s|Full 5s"],
+["Muscle-Up","Hohe Klimmzüge 3×5|Transition am Band 3×5|Negativ 3×3|Muscle-Up 3×3"]
+].map(a=>({n:a[0],l:a[1].split("|")}));
+const REQ={7:[[2,3]],8:[[2,4],[6,2]],9:[[0,4],[6,3]],10:[[0,4],[3,4]]};
+const M={Brust:[2,3],Rücken:[0,1,9],Schultern:[7,8,2],Bizeps:[0,1],Trizeps:[3,2],Unterarme:[0],Bauch:[6],Gesäß:[5,4],Quadrizeps:[4],Beinbeuger:[5],Waden:[4]};
+const MOB={Brust:"Türrahmen-Dehnung 2×30s",Rücken:"Cat-Cow und Thread the Needle 2×8",Schultern:"Schulterkreisen (mit oder ohne Band) 2×10",Bizeps:"Armstrecker an der Wand 2×30s",Trizeps:"Überkopf-Dehnung 2×30s",Unterarme:"Handgelenkkreisen und Finger strecken 2×15",Bauch:"Kobra 2×30s",Gesäß:"90/90 Hüftwechsel 2×8",Quadrizeps:"Couch Stretch 2×40s",Beinbeuger:"Jefferson Curl ohne Gewicht 2×8",Waden:"Knie-zur-Wand 2×10"};
+const SPORT={Volleyball:["Sprünge mit weicher Landung 3×5","Außenrotation mit Band 3×15","Einbeinige Landung halten 3×5"],Bouldern:["Lockeres Hängen an großer Leiste 4×10s","Finger-Extensoren mit Gummiband 3×20","Flag- und Hüftmobilität 2×8"]};
+const KEY="skilltree1";
+const EQ={s:"Klimmzugstange",b:"Barren",r:"Ringe",g:"Band",k:"Bank/Stuhl",h:"Slider/Handtuch"};
+const E=["sr|sr|sr|sr|sr|sr","sr|sr|sr+k|sr|r","|k||||","br|k|br|br|r","k|||k||","|||h|","||sr||s|k","||||","||||","sr|sr|sr|sr|sr","sr|sr+g|sr|sr"].map(x=>x.split("|"));
+const has=t=>!t||t.split("+").every(g=>[...g].some(c=>S.eq[c]));
+const lvl=i=>{let j=Math.min(S.lv[i],B[i].l.length-1);while(j>=0&&!has(E[i][j]))j--;return j};
+const BL={P:"Push",U:"Pull",L:"Legs",C:"Core"},WD=["Mo","Di","Mi","Do","Fr","Sa","So"],SP={"":"kein Sport",V:"Volleyball",B:"Bouldern",VB:"Volleyball + Bouldern"};
+const wd=()=>(new Date().getDay()+6)%7;
+function clash(d,b){const t=S.week[d].s+S.week[(d+1)%7].s,w=[];if(b.includes("L")&&t.includes("V"))w.push("Beine direkt vor oder am Volleyballtag");if(b.includes("U")&&t.includes("B"))w.push("Pull direkt vor oder am Bouldertag");return w}
+function autoSplit(){const bl={2:["PL","UC"],3:["PL","UC","PU"],4:["PC","UL","PL","UC"],5:["P","U","LC","PU","LC"]}[S.days],a=Array(7).fill("");let best,min=1e9;
+ const go=(k,c)=>{if(c>=min)return;if(k==bl.length){min=c;best=a.slice();return}for(let d=0;d<7;d++)if(!a[d]){const near=[a[(d+6)%7],a[(d+1)%7]];a[d]=bl[k];go(k+1,c+clash(d,bl[k]).length*100+near.filter(Boolean).length+near.filter(n=>[...bl[k]].some(x=>n.includes(x))).length*10+(S.week[d].s?3:0));a[d]=""}};
+ go(0,0);S.week.forEach((x,d)=>x.b=[...best[d]])}
+let S={lv:B.map(()=>0),ok:B.map(()=>0),log:[],ev:[],days:3,sets:3,eq:{s:true,k:true},week:null,dl:[],dd:{}},mem=true;
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){mem=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){mem=false}};
+if(!S.week){S.week=WD.map(()=>({b:[],s:""}));autoSplit()}
+S.spot??=0;S.spots??=[{...S.eq},{s:true,b:true},{}];S.eq=S.spots[S.spot];S.pain??={};S.mode??="";S.lr??={};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const REC=[["Dead Hang 30s","sr"],["Deep Squat halten 60s",""],["Handgelenkkreisen 2×15",""],["Scapula-Liegestütze 2×10",""],["Couch Stretch 40s je Seite",""],["Dead Bug 2×8",""]];
+function streak(){let n=0;const d=new Date();if(!S.dd[today()]?.length)d.setDate(d.getDate()-1);while(S.dd[d.toLocaleDateString("sv")]?.length){n++;d.setDate(d.getDate()-1)}return n}
+let tab=0,sel=0,done={},muscle="Brust",day=null,month=new Date().toISOString().slice(0,7),rot=0,timer;
+const $=i=>document.getElementById(i);
+const locked=i=>!S.lv[i]&&(REQ[i]||[]).some(([b,l])=>S.lv[b]<l);
+const cur=i=>B[i].l[S.lv[i]]||B[i].l.at(-1)+" (halten)";
+const today=()=>new Date().toLocaleDateString("sv");
+function up(i){if(S.lv[i]>=B[i].l.length)return;S.ev.push({d:today(),b:i,l:S.lv[i]++});S.ok[i]=0}
+
+function tree(lv){
+ const P=(a,r)=>[(Math.cos(a)*r).toFixed(1),(Math.sin(a)*r).toFixed(1)];let h="";
+ B.forEach((b,i)=>{const a=i/B.length*2*Math.PI-Math.PI/2,lk=!lv[i]&&(REQ[i]||[]).some(([x,l])=>lv[x]<l);let prev=P(a,20);
+  b.l.forEach((n,j)=>{const p=P(a,42+j*21),c=j<lv[i]?"var(--green)":j==lv[i]&&!lk?"var(--blue)":"var(--line)";
+   h+=`<path d="M${prev}L${p}" stroke="${j<=lv[i]&&!lk?c:"var(--line)"}" stroke-width="1.5"/><circle cx="${p[0]}" cy="${p[1]}" r="${j==lv[i]&&!lk?7:5}" fill="${c}"/>`;prev=p});
+  const t=P(a,178);h+=`<g data-b="${i}" role="button" tabindex="0" style="cursor:pointer"><path d="M0 0L${P(a-.27,170)}L${P(a+.27,170)}Z" fill="transparent"/><text x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="11" fill="${i==sel?"var(--tx)":"var(--mut)"}" font-weight="${i==sel?700:500}">${lk?"🔒 ":""}${b.n}</text></g>`});
+ return `<svg viewBox="-215 -192 430 384">${h}<circle r="12" fill="none" stroke="var(--line)"/></svg>`}
+
+function plan(d){
+ const skill=a=>{const o=a.filter(i=>!locked(i)&&lvl(i)>=0);return o.length?[o[d%o.length]]:[]};
+ const ids=S.week[d].b.flatMap(x=>x=="P"?[...skill([7,8]),2,3]:x=="U"?[...skill([9,10]),0,1]:x=="L"?[4,5]:[6]);
+ return ids.filter(i=>lvl(i)>=0).map(i=>{let j=lvl(i);const h=S.pain[i]>=2;if(h){let k=j-1;while(k>=0&&!has(E[i][k]))k--;if(k>=0)j=k}return{i,j,h,n:B[i].l[j],g:B[i].n}})}
+
+const V=[
+()=>{const lk=locked(sel);return `<h1>Skill Trees</h1>${tree(S.lv)}<div class="c"><h3>${B[sel].n}</h3>${lk?`<p class="m">Gesperrt. Nötig: ${REQ[sel].map(([b,l])=>B[b].n+" Stufe "+l).join(", ")}</p>`:""}
+ ${B[sel].l.map((n,j)=>`<div style="color:${j<S.lv[sel]?"var(--green)":j==S.lv[sel]&&!lk?"var(--blue)":"var(--mut)"}">${j<S.lv[sel]?"✓":j+1+"."} ${n}</div>`).join("")}
+ <p><button data-a="skip">Kann ich schon (überspringen)</button> <button data-a="back">Stufe zurück</button></p></div>`},
+()=>{const d=day??wd(),ex=plan(d),x=S.week[d],op=(k,a)=>`<select data-k="${k}">${a.map(v=>`<option ${S[k]==v?"selected":""}>${v}</option>`).join("")}</select>`;
+ const row=(k,n,sub,c)=>`<div class="c"><h3>${n}</h3><div class="m">${sub}</div><div class="m">${c} Sätze</div></div>`;
+ const all=S.week.map(y=>y.s).join(""),sp=x.b.length?[...(all.includes("V")?SPORT.Volleyball.filter(n=>!n.includes("Band")||S.eq.g):[]),...(all.includes("B")?SPORT.Bouldern.filter(n=>!n.includes("Hängen")||has("sr")):[])]:[];
+ const on=c=>c?"border-color:var(--blue);color:var(--blue)":"";
+ return `<h1>Training</h1><div class="c"><h3>Deine Woche</h3><div style="display:flex;gap:4px">${S.week.map((y,i)=>`<button data-day="${i}" style="flex:1;padding:6px 0;font-size:12px;${on(i==d)}"><b>${WD[i]}</b><br>${y.b.join("+").replace(/U/,"Pl").replace(/P(?!l)/,"Ps").replace("L","Lg").replace("C","Co")||"–"}<br>${y.s||"·"}${clash(i,y.b).length?" ⚠":""}</button>`).join("")}</div>
+ <p class="m">Ps Push, Pl Pull, Lg Legs, Co Core, V Volleyball, B Bouldern</p><h3>${WD[d]}</h3>${Object.keys(BL).map(k=>`<button data-w="${k}" style="${on(x.b.includes(k))}">${BL[k]}</button> `).join("")}<p><button data-a="sp">Sport: ${SP[x.s]}</button></p>${clash(d,x.b).map(w=>`<div>⚠ ${w}</div>`).join("")}
+ <p>Krafttage ${op("days",[2,3,4,5])} <button data-a="auto">Split vorschlagen</button></p><p class="m">Erst Sporttage eintragen, dann vorschlagen lassen.</p></div>
+ <div class="c">${S.log.length&&age(S.log.at(-1).d)>14?"<p>Lange Pause: Comeback-Modus empfohlen.</p>":[0,1,2,3].every(w=>S.log.some(l=>Math.floor(age(l.d)/7)==w&&l.m!="D"))?"<p>4 Wochen am Stück trainiert: Zeit für eine Deload-Woche.</p>":""}<button data-a="mode">Modus: ${{"":"Normal",D:"Deload (1 Satz weniger)",R:"Comeback (Ziele −20 %)"}[S.mode]}</button></div>
+ <div class="c"><h3>Dein Equipment</h3><p>${["Zuhause","Park","Unterwegs"].map((n,i)=>`<button data-a="spot" data-n="${i}" style="${on(i==S.spot)}">${n}</button> `).join("")}</p>${Object.entries(EQ).map(([k,n])=>`<button data-eq="${k}" style="margin:2px;${on(S.eq[k])}">${n}</button>`).join("")}${has("sr")?"":`<p class="m">Ohne Stange oder Ringe fehlt dir das Zugtraining.</p>`}</div>
+ <div class="c">Sätze ${op("sets",[2,3,4,5])}<p class="m">Aufwärmen 5–10 min. Pro Satz 1–3 Wiederholungen Reserve lassen, 2–3 min Pause. Bei Schmerzen abbrechen.</p></div>
+ ${x.b.length?"":`<div class="c">Ruhetag. Oben kannst du Blöcke wählen.</div>`}${ex.map(e=>row(e.i,e.n,e.g+(e.h?", schonender wegen Zwicken: länger aufwärmen":e.j<S.lv[e.i]?", leichtere Variante passend zum Equipment":", Erfolge bis zur nächsten Stufe: "+(2-S.ok[e.i])),S.sets)).join("")}
+ ${sp.length?`<h3>Für deinen Sport</h3>`+sp.map((n,j)=>row("s"+j,n,"locker und sauber",1)).join(""):""}
+ <h3>Mobility zum Abschluss</h3><div class="c">${["Schultern","Unterarme",x.b.includes("L")?"Quadrizeps":"Gesäß",x.b.includes("L")?"Beinbeuger":"Brust"].map(m=>MOB[m]).join("<br>")}</div>
+ <button class="p" data-a="go">Workout starten</button>`},
+()=>{const t=S.dd[today()]||[];return `<h1>Dailies</h1><p class="m">Serie: ${streak()} Tage. Locker ausführen, nicht bis zum Versagen.</p>${S.dl.map((n,i)=>`<div class="c" style="display:flex;gap:8px;align-items:center"><button class="s ${t.includes(n)?"on":""}" data-dc="${i}">✓</button><span style="flex:1">${esc(n)}</span><button data-dx="${i}" aria-label="Entfernen">×</button></div>`).join("")}
+ <div class="c"><input id="nd" placeholder="Eigene Übung" style="font:inherit;width:100%;padding:8px;margin-bottom:8px"><button data-a="add">Hinzufügen</button> <button data-a="rec">Empfohlene eintragen</button></div>`},
+()=>`<h1>Körper</h1><div id="three"></div><p class="m">Wischen zum Drehen, antippen zum Wählen. Letzte 72 h: grün erholt, orange belastet, rot ermüdet.</p><div>${Object.keys(M).map(m=>`<button data-m="${m}" style="margin:2px;${m==muscle?"border-color:var(--blue);color:var(--blue)":""}">${m}</button>`).join("")}</div>
+ <div class="c"><h3>${muscle}</h3>${M[muscle].map(i=>`<div>${B[i].n}: <span class="m">${locked(i)?"noch gesperrt":cur(i)}</span></div>`).join("")}<p class="m">Mobility: ${MOB[muscle]}</p></div>`,
+()=>{const l=S.log.filter(x=>x.d.startsWith(month)),e=S.ev.filter(x=>x.d.startsWith(month));
+ return `<h1>Stats</h1><div class="c"><h3>${S.log.length} Trainings, ${S.log.reduce((a,x)=>a+x.sets,0)} Sätze, ${S.lv.reduce((a,b)=>a+b,0)} Stufen</h3></div>
+ ${load([8,9],0,6)>=6&&load([8,9],0,6)>1.3*load([8,9],7,13)?`<div class="c">⚠ Straight-Arm-Volumen (Planche, Front Lever) steigt schnell. Sehnen passen sich langsam an, nimm Sätze raus.</div>`:""}
+ <div class="c"><h3>Gelenke, letzte 72 h</h3>${Object.entries({Handgelenke:[2,7,8],Ellbogen:[0,1,3,8,9,10],Schultern:[2,3,7,8,9,10]}).map(([n,a])=>{const v=load(a,0,2);return `<div>${v>12?"🔴":v?"🟠":"🟢"} ${n}: ${v} Sätze</div>`}).join("")}</div>
+ <div class="c"><h3>Push/Pull (erreichte Stufen)</h3>${[["Push",S.lv[2]+S.lv[3]],["Pull",S.lv[0]+S.lv[1]]].map(([n,v])=>`<div>${n} ${v}<div style="height:8px;width:${v*9}%;background:var(--blue)"></div></div>`).join("")}${Object.entries(S.lr).map(([n,v])=>`<div class="m">${n}: links ${v[0]}, rechts ${v[1]}</div>`).join("")}</div>
+ <div class="c"><h3>Monatsrückblick</h3><input type="month" value="${month}" data-k="month"><p>${l.length} Trainings, ${l.reduce((a,x)=>a+x.sets,0)} Sätze, ${Object.keys(S.dd).filter(k=>k.startsWith(month)).reduce((a,k)=>a+S.dd[k].length,0)} Dailies (Serie: ${streak()} Tage)</p>${e.map(x=>`<div>${x.d.slice(8)}.${x.d.slice(5,7)}. ${B[x.b].n}: ${B[x.b].l[x.l]}</div>`).join("")||`<p class="m">Noch keine neue Stufe in diesem Monat.</p>`}</div>
+ <div class="c"><h3>Timelapse</h3><div id="tl">${tree(S.lv)}</div><button data-a="play">Abspielen</button></div>
+ <div class="c"><h3>Backup</h3><textarea id="bk"></textarea><button data-a="exp">Daten anzeigen</button> <button data-a="imp">Daten einspielen</button></div>`}];
+
+function body3d(){
+ const box=$("three");if(!window.THREE){box.textContent="3D nicht verfügbar, nutze die Knöpfe.";return}
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,50),r=new THREE.WebGLRenderer({antialias:true,alpha:true}),g=new THREE.Group();
+ cam.position.z=8.2;r.setSize(320,320);r.domElement.style.cssText="max-width:340px;margin:auto;touch-action:pan-y;height:auto";box.append(r.domElement);
+ sc.add(g,new THREE.HemisphereLight(0xffffff,0x444455,1.1));
+ const add=(m,x,y,z,a,b,c)=>[x?-1:1,1].slice(x?0:1).forEach(s=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshLambertMaterial({color:m==muscle?0x4a82ff:m?(v=>v>5?0xd9534f:v?0xe8953a:0x35b574)(load(M[m],0,2)):0x555a66}));o.position.set(x*s,y,z);o.scale.set(a,b,c);o.userData.m=m;g.add(o)});
+ add("",0,2.15,0,.3,.36,.3);add("",0,.75,0,.48,.95,.24);
+ add("Brust",.27,1.28,.18,.29,.23,.15);add("Bauch",0,.55,.18,.29,.5,.13);add("Rücken",.24,1.05,-.19,.3,.55,.14);
+ add("Schultern",.68,1.48,0,.23,.23,.23);add("Bizeps",.8,.99,.08,.13,.35,.13);add("Trizeps",.8,.99,-.09,.13,.37,.13);add("Unterarme",.9,.3,0,.13,.45,.13);
+ add("Gesäß",.23,-.17,-.16,.27,.27,.2);add("Quadrizeps",.3,-.85,.1,.23,.65,.18);add("Beinbeuger",.3,-.9,-.11,.2,.6,.15);add("Waden",.32,-2,-.05,.17,.55,.17);
+ const draw=()=>{g.rotation.y=rot;r.render(sc,cam)};draw();
+ let x0,moved;const el=r.domElement;
+ el.onpointerdown=e=>{x0=e.clientX;moved=0;el.setPointerCapture(e.pointerId)};
+ el.onpointermove=e=>{if(x0==null)return;const d=e.clientX-x0;moved+=Math.abs(d);rot+=d*.012;x0=e.clientX;draw()};
+ el.onpointercancel=()=>x0=null;
+ el.onpointerup=e=>{x0=null;if(moved>6)return;const q=el.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-q.left)/q.width*2-1,y:1-(e.clientY-q.top)/q.height*2},cam);const h=ray.intersectObjects(g.children)[0];if(h&&h.object.userData.m){muscle=h.object.userData.m;r.dispose();r.forceContextLoss();show()}};
+ box.dispose=()=>{r.dispose();r.forceContextLoss()}}
+
+const age=d=>Math.round((Date.parse(today())-Date.parse(d))/864e5);
+const load=(a,f,t)=>S.log.filter(l=>age(l.d)>=f&&age(l.d)<=t).reduce((s,l)=>s+(l.x||[]).reduce((q,[i,n])=>q+(a.includes(i)?n:0),0),0);
+let W=null,tt,tm="",ac,lock,hold=null;
+function beep(f){if(!ac)return;const o=ac.createOscillator();o.frequency.value=f;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.15)}
+function clock(pre,dur,label){clearInterval(tt);const t0=Date.now();let last=-1;const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);if(s==last)return;last=s;
+ if(s<pre){tm="Bereit in "+(pre-s);beep(500)}else{const r=pre+dur-s;tm=label+" "+Math.max(r,0)+" s";if(hold)hold.v=Math.min(s-pre,dur);if(s==pre&&pre)beep(900);if(hold&&r==Math.floor(dur/2))beep(700);if(r<=0){beep(1200);clearInterval(tt);hold=null}}
+ if($("tm"))$("tm").textContent=tm};tick();tt=setInterval(tick,200)}
+function item(){const e=W.ex[W.k],m=e.n.match(/(\d+)(s?)$/),t=Math.round((m?+m[1]:10)*(S.mode=="R"?.8:1));W.t=t;W.v=t;W.h=!!m?.[2];W.uni=/Archer|Einbein|Split|Bulgarian|Shrimp|Pistol/.test(e.n);W.set=0;W.side=0;W.good=true;W.pain=false}
+function start(){const d=day??wd(),n=S.mode=="D"?Math.max(1,S.sets-1):S.sets,ex=plan(d).map(e=>({...e,c:n}));if(!ex.length)return;
+ const all=S.week.map(y=>y.s).join("");[["V","Volleyball"],["B","Bouldern"]].forEach(([c,k])=>{if(all.includes(c))SPORT[k].forEach(x=>{if((S.eq.g||!x.includes("Band"))&&(has("sr")||!x.includes("Hängen")))ex.push({i:-1,n:x,c:1})})});
+ W={ex,k:0,x:[],sets:0};item();tm="";try{ac??=new AudioContext();ac.resume()}catch(e){}navigator.wakeLock?.request("screen").then(l=>lock=l).catch(()=>{})}
+function next(){const e=W.ex[W.k];if(e.i>=0&&W.set){W.x.push([e.i,W.set]);S.pain[e.i]=W.pain?(S.pain[e.i]||0)+1:e.h?0:S.pain[e.i]>=2?S.pain[e.i]:0;if(!S.mode&&!W.pain&&W.good&&W.set>=e.c&&e.j==S.lv[e.i]&&++S.ok[e.i]>=2)up(e.i)}
+ if(++W.k<W.ex.length)item();else end()}
+function end(){if(W.sets)S.log.push({d:today(),sets:W.sets,x:W.x,m:S.mode});W=null;hold=null;clearInterval(tt);lock?.release().catch(()=>{});tab=4}
+function act(a){const e=W.ex[W.k];
+ if(a=="plus")W.v++;else if(a=="minus")W.v=Math.max(0,W.v-1);else if(a=="pain")W.pain=!W.pain;
+ else if(a=="tm"){hold={v:0};clock(5,W.t,"Halten")}
+ else if(a=="ok"){const v=hold?Math.max(hold.v,0):W.v;hold=null;clearInterval(tt);tm="";if(v<W.t)W.good=false;W.v=W.t;
+  if(W.uni){(W.lr??=[])[W.side]=v;if(!W.side){W.side=1;return}S.lr[e.n]=W.lr;W.lr=null;W.side=0}
+  W.set++;W.sets++;if(W.set>=e.c)next();if(W)clock(0,120,"Pause")}
+ else if(a=="next"){hold=null;next()}else if(a=="end"){const x=W.ex[W.k];if(x.i>=0&&W.set)W.x.push([x.i,W.set]);end()}}
+function wv(){const e=W.ex[W.k],big="font-size:22px;padding:18px;width:48%";return `<p class="m">Übung ${W.k+1} von ${W.ex.length}</p><h1>${e.n}</h1><h3>Satz ${W.set+1} von ${e.c}${W.uni?W.side?", rechts":", links":""}</h3><div id="tm" style="font-size:28px;min-height:44px">${tm}</div>
+ <div style="font-size:64px;text-align:center">${W.v}${W.h?" s":""}</div><button data-a="minus" style="${big}">−1</button> <button data-a="plus" style="${big};float:right">+1</button>
+ ${W.h?`<p><button data-a="tm" style="width:100%;padding:16px">Hold-Timer starten</button></p>`:""}<p><button class="p" data-a="ok" style="padding:20px;font-size:20px">Satz fertig</button></p>
+ <p><button data-a="pain">${W.pain?"⚠ Zwicken markiert":"Zwickt etwas?"}</button> <button data-a="next">Überspringen</button> <button data-a="end">Beenden</button></p>`}
+function show(){
+ clearInterval(timer);$("three")?.dispose?.();
+ if(W){$("app").innerHTML=wv();$("nav").innerHTML="";return}
+ $("app").innerHTML=(mem?"":`<p class="m">Speichern nicht möglich. Sichere deine Daten unter Stats.</p>`)+V[tab]();
+ $("nav").innerHTML=["Progress","Training","Dailies","Körper","Stats"].map((n,i)=>`<button data-t="${i}" class="${i==tab?"on":""}">${n}</button>`).join("");
+ if(tab==3)body3d()}
+
+document.addEventListener("click",ev=>{
+ const t=ev.target.closest("[data-t],[data-b],[data-a],[data-s],[data-day],[data-m],[data-w],[data-eq],[data-dc],[data-dx]");if(!t)return;const d=t.dataset;
+ if(d.t){tab=+d.t;scrollTo(0,0)}else if(d.b){if(tab)return;sel=+d.b}else if(d.s){done[d.s]=!done[d.s];t.classList.toggle("on");return}
+ else if(d.day){day=+d.day;done={}}else if(d.m)muscle=d.m;
+ else if(d.a=="skip")up(sel);
+ else if(d.a=="back"){if(S.lv[sel]){S.lv[sel]--;S.ok[sel]=0;const k=S.ev.findLastIndex(x=>x.b==sel);if(k>=0)S.ev.splice(k,1)}}
+ else if(d.w){const b=S.week[day??wd()].b,k=b.indexOf(d.w);if(k>=0)b.splice(k,1);else if(b.length<2)b.push(d.w);done={}}
+ else if(d.eq)S.eq[d.eq]=!S.eq[d.eq];
+ else if(d.a=="go"){start();scrollTo(0,0)}
+ else if(W)act(d.a);
+ else if(d.a=="mode")S.mode={"":"D",D:"R",R:""}[S.mode];
+ else if(d.a=="spot")S.eq=S.spots[S.spot=+d.n];
+ else if(d.a=="sp"){const x=S.week[day??wd()],o=Object.keys(SP);x.s=o[(o.indexOf(x.s)+1)%4]}
+ else if(d.a=="auto"){autoSplit();done={}}
+ else if(d.dc){const n=S.dl[d.dc],a=S.dd[today()]||=[],k=a.indexOf(n);k<0?a.push(n):a.splice(k,1)}
+ else if(d.dx)S.dl.splice(+d.dx,1);
+ else if(d.a=="add"){const n=$("nd").value.trim();if(n&&!S.dl.includes(n))S.dl.push(n)}
+ else if(d.a=="rec")REC.forEach(([n,q])=>{if(has(q)&&!S.dl.includes(n))S.dl.push(n)});
+ else if(d.a=="play"){clearInterval(timer);const lv=S.lv.slice();S.ev.forEach(x=>lv[x.b]--);let k=0;$("tl").innerHTML=tree(lv);timer=setInterval(()=>{const x=S.ev[k++];if(!x)return clearInterval(timer);lv[x.b]++;$("tl").innerHTML=tree(lv)},500);return}
+ else if(d.a=="exp"){$("bk").value=JSON.stringify(S);$("bk").select();return}
+ else if(d.a=="imp"){try{const n=JSON.parse($("bk").value);if(!Array.isArray(n.lv)||!Array.isArray(n.log))throw 0;Object.assign(S,n)}catch(e){$("bk").value="Das ist kein gültiges Backup.";return}}
+ save();show()});
+document.addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;if(k=="month")month=e.target.value;else{S[k]=+e.target.value;day=null;done={};save()}show()});
+show();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
